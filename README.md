@@ -19,7 +19,7 @@ Pour faire fonctionner l'application il convient d'installer VLC et Tor.
 Pour garantir une navigation privée, tout le trafic passe par le réseau tor qui garantit un bon niveau d'anonymat. Lorsque que l'application se lance, vérifiez que dans la partie basse de la fenêtre le message "Connecté à Tor (IP: xxx;xxx;xxx;xxx)" est bien affiché en ver. Si ce n'est pas le cas, relancez le service tor avec sudo systemctl restart tor.
 
 ## Installation
-Pour installer et lancer l'application il suffit de cloner ce git. Puis :
-  source Env3_13/bin/activate
-  pip install -f /Env3_13/requirements.txt
+Pour installer et lancer l'application il suffit de cloner ce git. Puis : //
+  source Env3_13/bin/activate //
+  pip install -f /Env3_13/requirements.txt //
   python main.py
