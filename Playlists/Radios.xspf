@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<playlist xmlns="http://xspf.org/ns/0/" xmlns:vlc="http://www.videolan.org/vlc/playlist/ns/0/" version="1">
+	<title>Playlist</title>
+	<trackList>
+		<track>
+			<location>http://streaming501.radionomy.com:80/radiofreccia_48.aac</location>
+			<title>RadioFreccia</title>
+			<extension application="http://www.videolan.org/vlc/playlist/0">
+				<vlc:id>0</vlc:id>
+			</extension>
+		</track>
+	        <track>
+                        <location>http://lofos.win:8858/autodj</location>
+                        <title>Heavy Metal Stream at Radio highway Pirate</title>
+                        <extension application="http://www.videolan.org/vlc/">
+                                <vlc:id>0</vlc:id>
+                        </extension>
+                </track>
+		<track>
+                        <location>https://eisradio.stream.laut.fm/eisradio</location>
+                        <title>LautFM Eisradio (Metal)</title>
+                        <extension application="http://www.videolan.org/vlc/">
+                                <vlc:id>0</vlc:id>
+                        </extension>
+                </track>
+		<track>
+                        <location>http://radio.hearme.fm:8200/stream</location>
+                        <title>Coffee Jazz</title>
+                        <extension application="http://www.videolan.org/vlc/">
+                                <vlc:id>0</vlc:id>
+                        </extension>
+                </track>
+		<track> 
+                        <location>http://radio.melodymaker.org:8000/play</location>
+                        <title>MelodyMaker radio (Heavy Glam)</title>
+                        <extension application="http://www.videolan.org/vlc/">
+                                <vlc:id>0</vlc:id>
+                        </extension>
+                </track>
+                <track>
+                        <location>http://direct.franceinter.fr/live/franceinter-midfi.mp3</location>
+                        <title>France Inter</title>
+			<genre>Culture</genre>
+                        <extension application="http://www.videolan.org/vlc/">
+                                <vlc:id>0</vlc:id>
+                        </extension>
+                </track>
+                <track>
+                        <location>http://icecast.radiofrance.fr/franceinfo-midfi.mp3</location>
+                        <title>France Info</title>
+                        <genre>Culture</genre>
+                        <extension application="http://www.videolan.org/vlc/">
+                                <vlc:id>0</vlc:id>
+                        </extension>
+                </track>
+                                <track>
+                        <location>https://playerservices.streamtheworld.com/api/livestream-redirect/CIMOFM_ADP.aac</location>
+                        <title>Energie Estrie</title>
+                        <genre>Culture</genre>
+                        <extension application="http://www.videolan.org/vlc/">
+                                <vlc:id>0</vlc:id>
+                        </extension>
+                </track>
+
+	</trackList>
+	<extension application="http://www.videolan.org/vlc/playlist/0">
+		<vlc:item tid="0"/>
+	</extension>
+</playlist>
