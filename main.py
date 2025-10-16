@@ -3,9 +3,11 @@ import os
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLineEdit, QPushButton, QListWidget, QLabel, QProgressBar,
-    QListWidgetItem, QFileDialog, QMessageBox, QComboBox, QTabWidget
+    QListWidgetItem, QFileDialog, QMessageBox, QComboBox, QTabWidget,
+    QToolButton, QMenu
 )
 from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve, QTimer, QPoint
+from PyQt6.QtGui import QIcon, QAction, QFontDatabase, QFont, QPalette, QBrush, QPixmap
 from pytubefix import YouTube, Search
 from yt_dlp import YoutubeDL
 import subprocess
@@ -13,6 +15,15 @@ import threading
 import time
 import requests
 import xml.etree.ElementTree as ET
+
+# Load Creepster font for Autumn theme
+# font_id = QFontDatabase.addApplicationFont("Creepster-Regular.ttf")
+# if font_id != -1:
+#     families = QFontDatabase.applicationFontFamilies(font_id)
+#     creepster_family = families[0] if families else "Arial, sans-serif"
+# else:
+#     creepster_family = "Arial, sans-serif"
+creepster_family = "Arial, sans-serif"
 
 # Configuration du proxy Tor
 proxies = {
@@ -48,17 +59,7 @@ class YouTubeDownloaderApp(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("YouTube Downloader & Player")
-        self.setGeometry(100, 100, 800, 600)
-
-        # Suppression de la transparence - on utilise un fond opaque
-        self.setStyleSheet("""
-            QMainWindow {
-                background-color: rgb(30, 30, 45);
-                color: #F0E5F1;
-                border: 1px solid rgba(100, 100, 150, 100);
-                border-radius: 10px;
-            }
-        """)
+        self.setGeometry(100, 100, 980, 700)
 
         # Crée les dossiers nécessaires
         os.makedirs("Playlists", exist_ok=True)
@@ -85,154 +86,118 @@ class YouTubeDownloaderApp(QMainWindow):
         self.current_radio_url = None
         self.current_custom_filename = None  # Nom personnalisé pour le fichier
 
-        # Stylesheet gris clair sans transparence
-        self.setStyleSheet("""
-            QMainWindow {
-                background-color: rgb(30, 30, 45);
-                color: #F0E5F1;
-                border: 1px solid rgba(100, 100, 150, 100);
-                border-radius: 10px;
+        # Thèmes disponibles
+        self.themes = {
+            "Dracula": {
+                "main_bg": "#282a36",
+                "widget_bg": "#44475a",
+                "button_bg": "#6272a4",
+                "button_hover": "#bd93f9",
+                "button_pressed": "#ff79c6",
+                "input_bg": "#44475a",
+                "input_focus": "#6272a4",
+                "text_color": "#f8f8f2",
+                "border_color": "rgba(98, 114, 164, 100)",
+                "tab_selected": "#bd93f9",
+                "progress_gradient": "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #ff79c6, stop:1 #bd93f9)"
+            },
+            "Dark": {
+                "main_bg": "#1e1e1e",
+                "widget_bg": "#2e2e2e",
+                "button_bg": "#3e3e3e",
+                "button_hover": "#5e5e5e",
+                "button_pressed": "#7e7e7e",
+                "input_bg": "#3e3e3e",
+                "input_focus": "#5e5e5e",
+                "text_color": "#ffffff",
+                "border_color": "rgba(100, 100, 100, 100)",
+                "tab_selected": "#888888",
+                "progress_gradient": "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #666666, stop:1 #aaaaaa)"
+            },
+            "Light": {
+                "main_bg": "#f0f0f0",
+                "widget_bg": "#ffffff",
+                "button_bg": "#e0e0e0",
+                "button_hover": "#c0c0c0",
+                "button_pressed": "#a0a0a0",
+                "input_bg": "#ffffff",
+                "input_focus": "#e0e0e0",
+                "text_color": "#000000",
+                "border_color": "rgba(150, 150, 150, 100)",
+                "tab_selected": "#cccccc",
+                "progress_gradient": "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #888888, stop:1 #666666)"
+            },
+            "Neon": {
+                "main_bg": "#000000",
+                "widget_bg": "#111111",
+                "button_bg": "#00ffff",
+                "button_hover": "#00cccc",
+                "button_pressed": "#009999",
+                "input_bg": "#111111",
+                "input_focus": "#333333",
+                "text_color": "#ffffff",
+                "border_color": "rgba(0, 255, 255, 100)",
+                "tab_selected": "#ff00ff",
+                "progress_gradient": "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ffff, stop:1 #ff00ff)"
+            },
+            "Grey": {
+                "main_bg": "#808080",
+                "widget_bg": "#909090",
+                "button_bg": "#a0a0a0",
+                "button_hover": "#b0b0b0",
+                "button_pressed": "#c0c0c0",
+                "input_bg": "#909090",
+                "input_focus": "#a0a0a0",
+                "text_color": "#000000",
+                "border_color": "rgba(120, 120, 120, 100)",
+                "tab_selected": "#d0d0d0",
+                "progress_gradient": "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #a0a0a0, stop:1 #c0c0c0)"
+            },
+            "Autumn": {
+                "main_bg": "rgb(10, 10, 10)",           # presque noir
+                "widget_bg": "rgb(40, 0, 40)",          # violet très sombre
+                "button_bg": "rgb(180, 40, 0)",         # orange brûlé, plus sombre
+                "button_hover": "rgb(210, 85, 0)",      # orange plus chaud
+                "button_pressed": "rgb(100, 0, 0)",     # rouge foncé, sang foncé
+                "input_bg": "rgb(40, 0, 40)",           # violet très sombre
+                "input_focus": "rgb(180, 40, 0)",       # orange brûlé
+                "text_color": "rgb(210, 85, 0)",        # orange clair foncé
+                "border_color": "rgba(180, 40, 0, 180)",# bordure orange semi-transparente
+                "tab_selected": "rgb(100, 0, 0)",       # rouge sang foncé
+                "progress_gradient": "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgb(210, 85, 0), stop:1 rgb(100, 0, 0))",
+                "font_family": creepster_family,
+                "font_size": "20px"
+            },
+            "Noel": {
+                "main_bg": "rgb(50, 50, 50)",           # blanc cassé, style neige douce
+                "widget_bg": "rgb(50, 50, 50)",         # vert clair doux, style feuillage
+                "button_bg": "rgba(50, 50, 50, 120)",      # gris sombre légèrement transparent
+                "button_hover": "rgba(70, 70, 70, 150)",   # gris un peu plus clair au survol
+                "button_pressed": "rgba(30, 30, 30, 180)", # gris sombre au clic
+                "input_bg": "rgb(255, 255, 255)",           # blanc pur pour saisie
+                "input_focus": "rgb(180, 30, 30)",          # rouge vif pour focus
+                "text_color": "#FFFFFF",                     # blanc pour contraste sur fond gris
+                "border_color": "rgba(30, 100, 30, 180)",   # vert sapin semi-transparent
+                "tab_selected": "rgb(30, 100, 30)",         # vert sapin pour onglet sélectionné
+                "progress_gradient": "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgb(180, 30, 30), stop:1 rgb(30, 100, 30))",
+                "font_family": "Mountains of Christmas"      # police manuscrite chaleureuse
             }
-            QWidget {
-                background-color: rgb(40, 40, 55);
-                border-radius: 8px;
-                border: 1px solid rgba(100, 100, 150, 100);
-                padding: 8px;
-            }
-            QPushButton {
-                background-color: rgb(50, 50, 70);
-                border: 1px solid rgba(150, 150, 200, 150);
-                padding: 8px;
-                border-radius: 5px;
-                color: #E0E0E0;
-                font-weight: bold;
-                font-size: 14px;
-                text-align: center;
-            }
-            QPushButton:hover {
-                background-color: rgb(70, 70, 90);
-                border: 1px solid rgba(180, 180, 230, 200);
-            }
-            QPushButton:pressed {
-                background-color: rgb(90, 90, 120);
-                border: 1px solid rgba(130, 130, 180, 200);
-            }
-            QPushButton:disabled {
-                background-color: rgb(60, 60, 60);
-                color: rgba(150, 150, 150, 255);
-                border: 1px solid rgba(100, 100, 100, 200);
-            }
-            QLineEdit, QListWidget, QComboBox {
-                background-color: rgb(50, 50, 65);
-                border: 1px solid rgba(120, 120, 150, 80);
-                border-radius: 5px;
-                padding: 8px;
-                color: #E0E0E0;
-                font-size: 14px;
-            }
-            QLineEdit:focus, QListWidget:focus, QComboBox:focus {
-                border: 2px solid rgba(180, 180, 255, 200);
-                background-color: rgb(60, 60, 75);
-            }
-            QProgressBar {
-                background-color: rgb(50, 50, 65);
-                border: 1px solid rgba(100, 100, 120, 60);
-                border-radius: 5px;
-                text-align: center;
-                color: #E0E0E0;
-            }
-            QProgressBar::chunk {
-                background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                                                stop:0 rgba(255, 100, 150, 220), stop:1 rgba(100, 150, 255, 220));
-                border-radius: 4px;
-            }
-            QLabel {
-                color: #E0E0E0;
-                font-size: 14px;
-                font-weight: normal;
-                padding: 5px;
-            }
-            QListWidget {
-                background-color: rgb(50, 50, 65);
-                color: #E0E0E0;
-                border: 1px solid rgba(120, 120, 150, 60);
-                border-radius: 5px;
-                padding: 5px;
-            }
-            QListWidget::item {
-                padding: 6px;
-                border-radius: 4px;
-                margin: 2px;
-            }
-            QListWidget::item:hover {
-                background-color: rgba(90, 90, 130, 160);
-                color: #FFFFFF;
-            }
-            QComboBox {
-                background-color: rgb(50, 50, 65);
-                border: 1px solid rgba(120, 120, 150, 60);
-                border-radius: 5px;
-                padding: 6px;
-                color: #E0E0E0;
-            }
-            QComboBox:hover {
-                background-color: rgb(70, 70, 85);
-                color: #FFFFFF;
-            }
-            QComboBox QAbstractItemView {
-                background-color: rgb(70, 70, 85);
-                border: 1px solid rgba(180, 180, 200, 120);
-                selection-background-color: rgba(255, 100, 150, 120);
-                color: #FFFFFF;
-            }
-            QTabWidget::pane {
-                border: 1px solid rgba(120, 120, 150, 60);
-                border-radius: 5px;
-                background-color: rgb(40, 40, 55);
-            }
-            QTabBar::tab {
-                background-color: rgb(60, 60, 75);
-                color: #E0E0E0;
-                padding: 6px 12px;
-                border-top-left-radius: 4px;
-                border-top-right-radius: 4px;
-                border: 1px solid rgba(120, 120, 150, 60);
-            }
-            QTabBar::tab:selected {
-                background-color: rgba(255, 100, 150, 180);
-                color: white;
-                border-bottom-color: rgb(40, 40, 55);
-            }
-        """)
+
+
+
+        }
+        self.current_theme = "Dracula"
 
         # Widgets
         self.init_ui()
 
-        # Animation d'apparition simplifiée (sans propriété windowOpacity)
-        self.timer = QTimer()
-        self.timer.timeout.connect(self.fade_in)
-        self.timer.start(10)  # Mise à jour toutes les 10ms
-        self.current_opacity = 0.0
+        # Apply initial theme
+        self.change_theme(self.current_theme)
 
-    def fade_in(self):
-        """Animation de fondu d'entrée personnalisée"""
-        if self.current_opacity < 1.0:
-            self.current_opacity += 0.03
-            try:
-                self.setWindowOpacity(self.current_opacity)
-            except AttributeError:
-                # Si setWindowOpacity n'est pas supporté, on arrête l'animation
-                self.timer.stop()
-                self.show()  # Afficher la fenêtre directement
-                return
-            except:
-                # Autres erreurs, on arrête aussi l'animation
-                self.timer.stop()
-                self.show()
-                return
+        # Set up background image for Noel theme
+        self.setup_background_image()
 
-            if self.current_opacity >= 1.0:
-                self.timer.stop()
+
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -283,10 +248,13 @@ class YouTubeDownloaderApp(QMainWindow):
         # Contrôles de lecture (communs)
         self.controls_layout = QHBoxLayout()
         self.prev_button = QPushButton("Précédent")
+        self.prev_button.setObjectName("bottom_button")
         self.prev_button.clicked.connect(self.prev_track)
         self.play_button = QPushButton("Play/Pause")
+        self.play_button.setObjectName("bottom_button")
         self.play_button.clicked.connect(self.toggle_play_pause)
         self.next_button = QPushButton("Suivant")
+        self.next_button.setObjectName("bottom_button")
         self.next_button.clicked.connect(self.next_track)
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 101)
@@ -312,11 +280,41 @@ class YouTubeDownloaderApp(QMainWindow):
         self.tor_status_label.setFixedHeight(25)
         self.tor_status_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
+        # Bouton de thème (icône pinceau)
+        self.theme_button = QToolButton()
+        self.theme_button.setText("🎨")  # Icône pinceau emoji
+        self.theme_button.setToolTip("Changer de thème")
+        self.theme_button.setFixedSize(30, 30)
+        self.theme_button.setStyleSheet("""
+            QToolButton {
+                background-color: transparent;
+                border: none;
+                font-size: 16px;
+                color: #E0E0E0;
+            }
+            QToolButton:hover {
+                background-color: rgba(100, 100, 150, 50);
+                border-radius: 5px;
+            }
+        """)
+
+        # Menu des thèmes
+        self.theme_menu = QMenu(self)
+        for theme_name in self.themes.keys():
+            action = QAction(theme_name, self)
+            action.triggered.connect(lambda checked, name=theme_name: self.change_theme(name))
+            self.theme_menu.addAction(action)
+        self.theme_button.setMenu(self.theme_menu)
+        self.theme_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+
         # Téléchargement (commun)
         self.download_layout = QHBoxLayout()
+        self.download_layout.addWidget(self.theme_button)  # Ajouter le bouton thème au début
         self.download_audio_button = QPushButton("Télécharger Audio")
+        self.download_audio_button.setObjectName("bottom_button")
         self.download_audio_button.clicked.connect(self.download_audio_with_custom_name)
         self.download_video_button = QPushButton("Télécharger Vidéo")
+        self.download_video_button.setObjectName("bottom_button")
         self.download_video_button.clicked.connect(self.download_video)
         self.download_layout.addWidget(self.download_audio_button)
         self.download_layout.addWidget(self.download_video_button)
@@ -353,7 +351,9 @@ class YouTubeDownloaderApp(QMainWindow):
 
     def init_search_tab(self):
         # Barre de recherche
-        search_layout = QHBoxLayout()
+        self.search_widget = QWidget()
+        self.search_widget.setObjectName("search_widget")
+        search_layout = QHBoxLayout(self.search_widget)
         search_layout.setContentsMargins(0, 0, 0, 0)
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("Rechercher une vidéo YouTube...")
@@ -367,7 +367,7 @@ class YouTubeDownloaderApp(QMainWindow):
         self.results_list.itemDoubleClicked.connect(self.play_selected_search_result)
 
         # Ajout au layout de l'onglet Recherche
-        self.tab_search_layout.addLayout(search_layout)
+        self.tab_search_layout.addWidget(self.search_widget)
         self.tab_search_layout.addWidget(self.results_list)
 
         # Définir les proportions d'expansion pour l'onglet Recherche
@@ -376,10 +376,12 @@ class YouTubeDownloaderApp(QMainWindow):
 
     def init_playlist_tab(self):
         # Playlists
-        playlist_layout = QHBoxLayout()
+        self.playlist_widget = QWidget()
+        self.playlist_widget.setObjectName("playlist_widget")
+        playlist_layout = QHBoxLayout(self.playlist_widget)
         playlist_layout.setContentsMargins(0, 0, 0, 0)
         self.playlist_combo = QComboBox()
-        self.playlist_combo.addItem("Nouvelle playlist")
+        self.playlist_combo.addItem("Choisir une playlist")
         self.load_playlists()
         self.load_playlist_button = QPushButton("Charger")
         self.load_playlist_button.clicked.connect(self.load_selected_playlist)
@@ -391,7 +393,7 @@ class YouTubeDownloaderApp(QMainWindow):
         self.playlist_list.itemDoubleClicked.connect(self.play_selected_playlist_song)
 
         # Ajout au layout de l'onglet Playlists
-        self.tab_playlist_layout.addLayout(playlist_layout)
+        self.tab_playlist_layout.addWidget(self.playlist_widget)
         self.tab_playlist_layout.addWidget(self.playlist_list)
 
         # Définir les proportions d'expansion pour l'onglet Playlists
@@ -400,7 +402,9 @@ class YouTubeDownloaderApp(QMainWindow):
 
     def init_radio_tab(self):
         # Bouton de rafraîchissement
-        refresh_layout = QHBoxLayout()
+        self.refresh_widget = QWidget()
+        self.refresh_widget.setObjectName("refresh_widget")
+        refresh_layout = QHBoxLayout(self.refresh_widget)
         refresh_layout.setContentsMargins(0, 0, 0, 0)
         self.refresh_radio_button = QPushButton("Actualiser")
         self.refresh_radio_button.clicked.connect(self.load_radio_stations)
@@ -412,7 +416,7 @@ class YouTubeDownloaderApp(QMainWindow):
         self.radio_list.itemDoubleClicked.connect(self.play_selected_radio)
 
         # Ajout au layout de l'onglet Radios
-        self.tab_radio_layout.addLayout(refresh_layout)
+        self.tab_radio_layout.addWidget(self.refresh_widget)
         self.tab_radio_layout.addWidget(self.radio_list)
 
         # Définir les proportions d'expansion pour l'onglet Radios
@@ -859,6 +863,364 @@ class YouTubeDownloaderApp(QMainWindow):
             self.audio_position = position
             self.playback_start_time = time.time() - position
             self.play_audio_vlc(self.current_audio_file, position)
+
+    def setup_background_image(self):
+        """Configure the background image for themes that support it"""
+        if self.current_theme == "Noel" and os.path.exists("xmas4.jpg"):
+            # Set background image using palette, scaled to window size
+            palette = self.palette()
+            pixmap = QPixmap("xmas4.jpg")
+            if not pixmap.isNull():
+                scaled_pixmap = pixmap.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
+                brush = QBrush(scaled_pixmap)
+                palette.setBrush(QPalette.ColorRole.Window, brush)
+                self.setPalette(palette)
+                # Make sure the background is visible
+                self.setAutoFillBackground(True)
+        else:
+            # Reset to default background
+            palette = self.palette()
+            palette.setBrush(QPalette.ColorRole.Window, QBrush())
+            self.setPalette(palette)
+            self.setAutoFillBackground(False)
+
+    def resizeEvent(self, event):
+        """Handle window resize to update background image scaling"""
+        super().resizeEvent(event)
+        if self.current_theme == "Noel" and os.path.exists("xmas3.jpg"):
+            self.setup_background_image()
+
+    def change_theme(self, theme_name):
+        """Change le thème de l'application"""
+        if theme_name not in self.themes:
+            return
+
+        self.current_theme = theme_name
+        theme = self.themes[theme_name]
+
+        # Load Creepster font specifically for Autumn theme
+        if theme_name == "Autumn":
+            font_id = QFontDatabase.addApplicationFont("Creepster-Regular.ttf")
+            if font_id != -1:
+                families = QFontDatabase.applicationFontFamilies(font_id)
+                if families:
+                    theme['font_family'] = families[0]
+                else:
+                    theme['font_family'] = "Arial, sans-serif"
+            else:
+                theme['font_family'] = "Arial, sans-serif"
+
+        # Load Mountains of Christmas font specifically for Noel theme
+        if theme_name == "Noel":
+            font_id = QFontDatabase.addApplicationFont("MountainsOfChristmas.ttf")
+            if font_id != -1:
+                families = QFontDatabase.applicationFontFamilies(font_id)
+                if families:
+                    theme['font_family'] = families[0]
+                else:
+                    theme['font_family'] = "Arial, sans-serif"
+            else:
+                theme['font_family'] = "Arial, sans-serif"
+
+        # Special Christmas stylesheet for Noel theme
+        if theme_name == "Noel":
+            stylesheet = f"""
+                QMainWindow {{
+                    color: #FFFFFF;  /* texte or global */
+                    border: 2px solid {theme['border_color']};
+                    border-radius: 15px;
+                    background-image: url(path/to/ton/image.jpg);  /* si tu veux */
+                    background-position: center;
+                    background-repeat: no-repeat;
+                }}
+
+                /* Fond semi-transparent général pour widgets contenant du texte */
+                QWidget {{
+                    background-color: rgba(50, 50, 50, 0.05);
+                    border-radius: 10px;
+                }}
+
+                /* Labels, champs texte, listes, combo : texte or */
+                QLabel, QLineEdit, QListWidget, QComboBox {{
+                    color: #FFFFFF;
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                    font-size: 18px;
+                }}
+
+                /* Focus pour input */
+                QLineEdit:focus, QListWidget:focus, QComboBox:focus {{
+                    border: 3px solid rgba(180, 30, 30, 0.3);
+                    background-color: rgba(255, 255, 255, 0.2);
+                }}
+
+                /* Style général QPushButton */
+                QPushButton {{
+                    background-color: rgba(50, 50, 50, 0.8);
+                    border: 1px solid rgba(150, 0, 0, 0.8);
+                    border-radius: 8px;
+                    padding: 10px;
+                    font-weight: bold;
+                    font-size: 16px;
+                    color: #FFFFFF;
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                    font-size: 20px;
+                }}
+
+                /* Hover général QPushButton */
+                QPushButton:hover {{
+                    background-color: rgba(70, 70, 70, 0.8);
+                    border: 1px solid rgba(255, 0, 0, 1);
+                }}
+
+                /* Pressed général QPushButton */
+                QPushButton:pressed {{
+                    background-color: rgba(30, 30, 30, 0.9);
+                    border: 1px solid rgba(150, 0, 0, 0.8);
+                }}
+
+                /* Disabled général QPushButton */
+                QPushButton:disabled {{
+                    background-color: rgb(100, 100, 100);
+                    color: rgba(200, 200, 200, 1);
+                    border: 1px solid rgba(100, 100, 100, 0.8);
+                }}
+
+                /* Boutons avec objectName="bottom_button" (download audio/video) */
+                QPushButton#bottom_button {{
+                    background-color: rgba(50, 50, 50, 0.6);
+                    color: #FFFFFF;
+                    border: 2px solid rgba(150, 0, 0, 0.8);
+                }}
+
+                /* Hover bottom_button */
+                QPushButton#bottom_button:hover {{
+                    background-color: rgba(70, 70, 70, 0.9);
+                    border: 2px solid rgba(255, 215, 0, 1);
+                    color: #FFF8DC;
+                }}
+
+                /* Pressed bottom_button */
+                QPushButton#bottom_button:pressed {{
+                    background-color: rgba(30, 30, 30, 1);
+                    border: 2px solid rgba(180, 150, 0, 0.8);
+                }}
+
+                /* QToolButton style */
+                QToolButton {{
+                    background-color: rgba(50, 50, 50, 0.8);
+                    border: 1px solid rgba(30, 100, 30, 0.8);
+                    border-radius: 5px;
+                    font-size: 18px;
+                    color: #FFFFFF;
+                }}
+
+                QToolButton:hover {{
+                    background-color: rgba(70, 70, 70, 0.9);
+                    border: 1px solid rgba(255, 215, 0, 1);
+                    color: #FFF8DC;
+                }}
+
+                /* QTabWidget and QTabBar */
+                QTabWidget::pane {{
+                    border: 2px solid rgba(30, 100, 30, 0.8);
+                    border-radius: 10px;
+                    background-color: rgba(50, 50, 50, 0.6);
+                }}
+
+                QTabBar::tab {{
+                    background-color: rgba(50, 50, 50, 0.6);
+                    color: #FFFFFF;
+                    padding: 8px 15px;
+                    border-top-left-radius: 6px;
+                    border-top-right-radius: 6px;
+                    border: 2px solid rgba(30, 100, 30, 0.8);
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                }}
+
+                QTabBar::tab:selected {{
+                    background-color: rgb(30, 100, 30);
+                    color: white;
+                    border-bottom-color: rgba(200, 230, 200, 0.9);
+                }}
+
+                /* ProgressBar */
+                QProgressBar {{
+                    background-color: rgba(255, 255, 255, 0.1);
+                    border: 2px solid rgba(30, 100, 30, 0.8);
+                    border-radius: 8px;
+                    text-align: center;
+                    color: #FFD700;
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                }}
+
+                QProgressBar::chunk {{
+                    background: {theme['progress_gradient']};
+                    border-radius: 6px;
+                }}
+                """
+
+        else:
+            # Standard stylesheet for other themes
+            stylesheet = f"""
+                QMainWindow {{
+                    background-color: {theme['main_bg']};
+                    color: {theme['text_color']};
+                    border: 1px solid {theme['border_color']};
+                    border-radius: 10px;
+                }}
+                QWidget {{
+                    background-color: {theme['widget_bg']};
+                    border-radius: 8px;
+                    border: 1px solid {theme['border_color']};
+                    padding: 8px;
+                }}
+                QPushButton {{
+                    background-color: {theme['button_bg']};
+                    border: 1px solid rgba(150, 150, 200, 150);
+                    padding: 8px;
+                    border-radius: 5px;
+                    color: {theme['text_color']};
+                    font-weight: bold;
+                    font-size: 14px;
+                    text-align: center;
+                }}
+                QPushButton:hover {{
+                    background-color: {theme['button_hover']};
+                    border: 1px solid rgba(180, 180, 230, 200);
+                }}
+                QPushButton:pressed {{
+                    background-color: {theme['button_pressed']};
+                    border: 1px solid rgba(130, 130, 180, 200);
+                }}
+                QPushButton:disabled {{
+                    background-color: rgb(60, 60, 60);
+                    color: rgba(150, 150, 150, 255);
+                    border: 1px solid rgba(100, 100, 100, 200);
+                }}
+                QLineEdit, QListWidget, QComboBox {{
+                    background-color: {theme['input_bg']};
+                    border: 1px solid rgba(120, 120, 150, 80);
+                    border-radius: 5px;
+                    padding: 8px;
+                    color: {theme['text_color']};
+                    font-size: 14px;
+                }}
+                QLineEdit:focus, QListWidget:focus, QComboBox:focus {{
+                    border: 2px solid rgba(180, 180, 255, 200);
+                    background-color: {theme['input_focus']};
+                }}
+                QProgressBar {{
+                    background-color: {theme['input_bg']};
+                    border: 1px solid rgba(100, 100, 120, 60);
+                    border-radius: 5px;
+                    text-align: center;
+                    color: {theme['text_color']};
+                }}
+                QProgressBar::chunk {{
+                    background-color: {theme['progress_gradient']};
+                    border-radius: 4px;
+                }}
+                QLabel {{
+                    color: {theme['text_color']};
+                    font-size: {theme.get('font_size', '14px')};
+                    font-weight: normal;
+                    padding: 5px;
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                }}
+                QPushButton {{
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                    font-size: {theme.get('font_size', '14px')};
+                }}
+                QLineEdit {{
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                    font-size: {theme.get('font_size', '14px')};
+                }}
+                QListWidget {{
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                    font-size: {theme.get('font_size', '14px')};
+                }}
+                QComboBox {{
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                    font-size: {theme.get('font_size', '14px')};
+                }}
+                QTabBar::tab {{
+                    font-family: {theme.get('font_family', 'Arial, sans-serif')};
+                    font-size: {theme.get('font_size', '14px')};
+                }}
+                QListWidget {{
+                    background-color: {theme['input_bg']};
+                    color: {theme['text_color']};
+                    border: 1px solid rgba(120, 120, 150, 60);
+                    border-radius: 5px;
+                    padding: 5px;
+                }}
+                QListWidget::item {{
+                    padding: 6px;
+                    border-radius: 4px;
+                    margin: 2px;
+                }}
+                QListWidget::item:hover {{
+                    background-color: rgba(90, 90, 130, 160);
+                    color: #FFFFFF;
+                }}
+                QComboBox {{
+                    background-color: {theme['input_bg']};
+                    border: 1px solid rgba(120, 120, 150, 60);
+                    border-radius: 5px;
+                    padding: 6px;
+                    color: {theme['text_color']};
+                }}
+                QComboBox:hover {{
+                    background-color: {theme['button_hover']};
+                    color: #FFFFFF;
+                }}
+                QComboBox QAbstractItemView {{
+                    background-color: {theme['button_hover']};
+                    border: 1px solid rgba(180, 180, 200, 120);
+                    selection-background-color: {theme['tab_selected']};
+                    color: #FFFFFF;
+                }}
+                QTabWidget::pane {{
+                    border: 1px solid rgba(120, 120, 150, 60);
+                    border-radius: 5px;
+                    background-color: {theme['widget_bg']};
+                }}
+                QTabBar::tab {{
+                    background-color: {theme['input_bg']};
+                    color: {theme['text_color']};
+                    padding: 6px 12px;
+                    border-top-left-radius: 4px;
+                    border-top-right-radius: 4px;
+                    border: 1px solid rgba(120, 120, 150, 60);
+                }}
+                QTabBar::tab:selected {{
+                    background-color: {theme['tab_selected']};
+                    color: white;
+                    border-bottom-color: {theme['widget_bg']};
+                }}
+                QToolButton {{
+                    background-color: transparent;
+                    border: none;
+                    font-size: 16px;
+                    color: {theme['text_color']};
+                }}
+                QToolButton:hover {{
+                    background-color: rgba(100, 100, 150, 50);
+                    border-radius: 5px;
+                }}
+            """
+
+        self.setStyleSheet(stylesheet)
+
+        # Update background image after theme change
+        self.setup_background_image()
+
+        # Mettre à jour le statut Tor avec la nouvelle couleur
+        if hasattr(self, 'tor_status_label'):
+            if self.use_tor:
+                self.tor_status_label.setStyleSheet(f"color: #00FF00; font-weight: bold;")
+            else:
+                self.tor_status_label.setStyleSheet(f"color: #FF0000; font-weight: bold;")
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
